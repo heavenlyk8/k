@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4A0E17">
+  <title>For You — A Little Letter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Great+Vibes&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wine: #4A0E17;
+      --wine-light: #5C111E;
+      --paper: #F8F1E5;
+      --paper-deep: #EFE3CE;
+      --gold: #C9A25E;
+      --gold-light: #D4AF6A;
+      --ink: #39131a;
+      --muted: #bca59a;
+      --serif: "Cormorant Garamond", Georgia, serif;
+      --sans: "Manrope", sans-serif;
+      --script: "Great Vibes", cursive;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background: var(--wine);
+      color: var(--paper);
+      font-family: var(--serif);
+      overflow-x: hidden;
+    }
+
+    /* The layered gradients give the burgundy panels a quiet fabric-like texture. */
+    .stage {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 28px 20px;
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse at 14% 10%, rgba(212,175,106,.10), transparent 32%),
+        radial-gradient(ellipse at 88% 85%, rgba(28,0,8,.5), transparent 38%),
+        repeating-linear-gradient(115deg, rgba(255,255,255,.012) 0 1px, transparent 1px 5px),
+        linear-gradient(135deg, #5a101d, #3c0a13 70%, #4b0d18);
+    }
+
+    .stage::before, .stage::after {
+      content: "✦";
+      position: fixed;
+      z-index: -1;
+      color: rgba(212,175,106,.19);
+      font-size: clamp(100px, 19vw, 260px);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .stage::before { top: -32px; left: -28px; transform: rotate(-22deg); }
+    .stage::after { bottom: -62px; right: -20px; transform: rotate(18deg); }
+
+    .view {
+      display: none;
+      width: min(100%, 960px);
+      min-height: min(720px, calc(100svh - 56px));
+      align-items: center;
+      justify-content: center;
+      animation: appear .7s ease both;
+    }
+    .view.active { display: flex; }
+    @keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .intro, .menu {
+      text-align: center;
+      flex-direction: column;
+    }
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--gold-light);
+      font: 500 10px/1.4 var(--sans);
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+    .script-title {
+      margin: 0;
+      color: var(--paper);
+      font: 400 clamp(42px, 8vw, 76px)/1.05 var(--script);
+      text-shadow: 0 3px 18px rgba(0,0,0,.18);
+    }
+    .intro .script-title { margin-bottom: 28px; }
+
+    /* Envelope folds are CSS triangles; opening lifts the top flap away from the letter. */
+    .envelope-button {
+      position: relative;
+      width: min(310px, 78vw);
+      aspect-ratio: 1.42;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      perspective: 900px;
+      filter: drop-shadow(0 22px 24px rgba(17,0,5,.28));
+    }
+    .envelope-back {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
+      border: 1px solid rgba(212,175,106,.42);
+      border-radius: 5px;
+      background: linear-gradient(145deg, #711526, #4b0c17 65%, #641221);
+    }
+    .envelope-back::before, .envelope-back::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(35deg, transparent 49.7%, rgba(212,175,106,.15) 50%, transparent 50.4%);
+    }
+    .envelope-back::after { transform: scaleX(-1); }
+    .letter-peek {
+      position: absolute;
+      z-index: 2;
+      left: 10%; right: 10%; bottom: 7%; height: 77%;
+      border-radius: 3px 3px 0 0;
+      background: linear-gradient(135deg, var(--paper), #e9d9bd);
+      color: var(--wine);
+      display: grid;
+      place-items: center;
+      font: 400 29px var(--script);
+      transition: transform 1s cubic-bezier(.2,.7,.2,1);
+    }
+    .envelope-pocket {
+      position: absolute;
+      z-index: 3;
+      inset: 28% 0 0;
+      clip-path: polygon(0 100%, 0 0, 50% 55%, 100% 0, 100% 100%);
+      background: linear-gradient(145deg, #711526, #4b0c17 70%, #641221);
+      border-bottom: 1px solid rgba(212,175,106,.42);
+      pointer-events: none;
+    }
+    .flap {
+      position: absolute;
+      z-index: 4;
+      inset: 0 0 auto;
+      height: 58%;
+      transform-origin: top center;
+      transform: rotateX(0);
+      transition: transform 1s cubic-bezier(.2,.7,.2,1);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      background: linear-gradient(145deg, #79172a, #59101d);
+      border-top: 1px solid rgba(212,175,106,.48);
+    }
+    .envelope-button.opening .flap { transform: rotateX(180deg); }
+    .envelope-button.opening .letter-peek { transform: translateY(-24%); }
+    .seal {
+      position: absolute;
+      z-index: 4;
+      left: 50%; top: 51%; transform: translate(-50%,-50%);
+      width: 58px; aspect-ratio: 1; border-radius: 50%;
+      display: grid; place-items: center;
+      color: #6b4919;
+      font-size: 26px;
+      background: radial-gradient(circle at 34% 30%, #f1d890, #c79d54 66%, #8f672e);
+      border: 2px solid rgba(255,240,190,.7);
+      box-shadow: 0 4px 12px rgba(24,0,0,.35), inset 0 2px 3px rgba(255,255,255,.45);
+      transition: opacity .35s, transform .5s;
+    }
+    .envelope-button.opening .seal { opacity: 0; transform: translate(-50%,-50%) scale(.7); }
+    .tap-hint { margin: 22px 0 0; font: 500 10px var(--sans); letter-spacing: .22em; text-transform: uppercase; color: #e9d7c1; }
+    .tap-hint span { color: var(--gold-light); }
+
+    .menu .script-title { margin-bottom: 8px; }
+    .menu-subtitle { margin: 0 0 38px; color: #e9d7c1; font-size: 18px; font-style: italic; }
+    .menu-grid {
+      width: min(100%, 660px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .menu-card {
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 11px;
+      color: var(--paper);
+      text-decoration: none;
+      border: 1px solid rgba(212,175,106,.38);
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(20,0,5,.14));
+      transition: transform .25s ease, background .25s ease, border-color .25s ease;
+    }
+    .menu-card:hover, .menu-card:focus-visible { transform: translateY(-5px); background: rgba(248,241,229,.12); border-color: var(--gold-light); outline: none; }
+    .menu-icon { font-size: 44px; line-height: 1; filter: drop-shadow(0 5px 6px rgba(0,0,0,.24)); }
+    .menu-card strong { font: 600 24px var(--serif); }
+    .menu-card small { font: 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-light); }
+
+    .content-view { gap: clamp(22px, 5vw, 54px); }
+    .paper {
+      position: relative;
+      width: min(100%, 700px);
+      padding: clamp(32px, 6vw, 65px);
+      color: var(--ink);
+      border: 1px solid rgba(201,162,94,.72);
+      outline: 1px solid rgba(201,162,94,.24);
+      outline-offset: 7px;
+      background:
+        radial-gradient(ellipse at 0 0, rgba(160,121,67,.08), transparent 42%),
+        repeating-linear-gradient(0deg, rgba(100,68,33,.018) 0 1px, transparent 1px 4px),
+        linear-gradient(135deg, var(--paper), var(--paper-deep));
+      box-shadow: 0 24px 60px rgba(20,0,5,.28);
+    }
+    .paper::before, .paper::after { content: "❧"; position: absolute; color: rgba(92,17,30,.45); font-size: 30px; }
+    .paper::before { top: 12px; left: 15px; }
+    .paper::after { right: 15px; bottom: 12px; transform: rotate(180deg); }
+    .paper .eyebrow { color: #8c6738; }
+    .paper h2 { margin: 0 0 20px; text-align: center; font: 500 clamp(36px, 5vw, 50px)/1.1 var(--script); color: var(--wine); }
+    .letter-copy { max-width: 560px; margin: auto; font-size: clamp(18px, 2.5vw, 21px); line-height: 1.65; }
+    .letter-copy p { margin: 0 0 15px; }
+    .signature { margin-top: 20px !important; text-align: right; font: 400 32px var(--script); color: var(--wine); }
+
+    .flower-layout { width: min(100%, 900px); display: grid; grid-template-columns: .88fr 1.12fr; align-items: center; gap: clamp(18px, 4vw, 48px); }
+    .bouquet-wrap { display: grid; place-items: center; min-height: 340px; }
+    .bouquet { width: min(100%, 390px); height: auto; overflow: visible; filter: drop-shadow(0 17px 18px rgba(12,0,4,.3)); }
+    .flower-note { padding: clamp(27px, 5vw, 47px); }
+    .flower-note h2 { margin-bottom: 12px; }
+    .flower-note p { margin: 0; font-size: clamp(19px, 2.4vw, 23px); line-height: 1.55; text-align: center; }
+    .flower-note .meaning { margin-top: 20px; color: #806038; font: 500 11px/1.7 var(--sans); letter-spacing: .07em; text-align: center; }
+
+    .music-layout { width: min(100%, 760px); display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: clamp(24px, 5vw, 55px); }
+    .vinyl-scene { display: grid; place-items: center; }
+    .vinyl {
+      width: min(58vw, 290px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+      background: repeating-radial-gradient(circle, #171316 0 2px, #282126 2px 4px, #151215 4px 6px);
+      box-shadow: 0 19px 30px rgba(10,0,3,.4), inset -8px -9px 20px rgba(0,0,0,.5), inset 6px 4px 11px rgba(255,255,255,.08);
+      animation: spin 9s linear infinite; animation-play-state: paused;
+    }
+    .vinyl::before { content: ""; position: absolute; width: 18%; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.22); border-radius: 50%; }
+    .vinyl-label { width: 31%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: var(--paper); background: radial-gradient(circle at 35% 30%, #8f2934, #4a0e17 70%); border: 1px solid var(--gold); font: 400 31px var(--script); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .music-paper { padding: clamp(25px, 4vw, 38px); }
+    .music-paper h2 { font: 500 clamp(29px, 4vw, 39px)/1.1 var(--serif); margin: 0 0 5px; }
+    .music-paper .artist { margin: 0 0 19px; text-align: center; color: #806038; font-size: 19px; font-style: italic; }
+    .music-paper iframe { display: block; width: 100%; border: 0; }
+    .music-hint { margin: 12px 0 0; text-align: center; color: #705b4b; font: 11px/1.5 var(--sans); }
+
+    .back {
+      position: absolute;
+      bottom: 0;
+      left: 50%; transform: translateX(-50%);
+      padding: 10px 25px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      color: var(--paper);
+      background: rgba(248,241,229,.07);
+      font: 500 10px var(--sans);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .back:hover, .back:focus-visible { background: var(--gold); color: var(--wine); outline: none; }
+    .content-view { position: relative; padding-bottom: 58px; }
+
+    @media (max-width: 650px) {
+      .stage { padding: 21px 17px; }
+      .view { min-height: calc(100svh - 42px); }
+      .menu-grid { gap: 10px; }
+      .menu-card { min-height: 150px; border-radius: 13px; }
+      .menu-icon { font-size: 35px; }
+      .menu-card strong { font-size: 21px; }
+      .menu-card small { font-size: 8px; letter-spacing: .08em; }
+      .content-view { align-items: center; }
+      .paper { padding: 35px 25px; }
+      .flower-layout, .music-layout { grid-template-columns: 1fr; gap: 10px; max-width: 500px; }
+      .bouquet-wrap { min-height: 220px; }
+      .bouquet { width: min(70vw, 270px); max-height: 250px; }
+      .flower-note { padding: 27px 25px; }
+      .vinyl { width: min(46vw, 190px); }
+      .music-layout { gap: 22px; }
+      .music-paper { padding: 26px 20px; }
+      .music-paper iframe { height: 152px; }
+      .content-view { padding-bottom: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="view intro active" id="intro" aria-label="Amplop pembuka">
+      <p class="eyebrow">a little something for you</p>
+      <h1 class="script-title">A Letter, With Love</h1>
+      <button class="envelope-button" id="openEnvelope" aria-label="Buka amplop">
+        <span class="envelope-back"></span>
+        <span class="letter-peek">For you</span>
+        <span class="envelope-pocket"></span>
+        <span class="flap"></span>
+        <span class="seal" aria-hidden="true">✿</span>
+      </button>
+      <p class="tap-hint"><span>✦</span> Ketuk untuk membuka <span>✦</span></p>
+    </section>
+
+    <section class="view menu" id="menu" aria-label="Menu utama">
+      <p class="eyebrow">a small collection, made for you</p>
+      <h1 class="script-title">For You</h1>
+      <p class="menu-subtitle">Pilih sesuatu yang ingin kamu buka</p>
+      <nav class="menu-grid" aria-label="Isi surat digital">
+        <a class="menu-card" href="#letter" data-view="letter"><span class="menu-icon" aria-hidden="true">✉</span><strong>Surat</strong><small>beberapa kata</small></a>
+        <a class="menu-card" href="#flowers" data-view="flowers"><span class="menu-icon" aria-hidden="true">💐</span><strong>Bunga</strong><small>untukmu</small></a>
+        <a class="menu-card" href="#music" data-view="music"><span class="menu-icon" aria-hidden="true">♫</span><strong>Lagu</strong><small>tekan putar</small></a>
+      </nav>
+    </section>
+
+    <section class="view content-view" id="letter" aria-label="Surat">
+      <article class="paper">
+        <p class="eyebrow" style="text-align:center">a note from me</p>
+        <h2>Dear K.,</h2>
+        <div class="letter-copy">
+          <p>Aku tidak tahu apakah kamu masih mengingat semuanya sebagaimana aku mengingatnya. Ada banyak hal yang sebenarnya ingin aku ceritakan, tetapi entah kenapa selalu terasa sulit untuk memulainya.</p>
+          <p>Dulu, aku melepaskanmu bukan karena aku tidak menginginkanmu. Aku hanya merasa belum menjadi seseorang yang cukup siap untuk menerima seseorang sekaligus bertanggung jawab atas perasaan yang mungkin akan tumbuh di antara kita. Aku pikir dengan membiarkanmu pergi, aku sedang melakukan hal yang benar. Dan mungkin memang begitu pada saat itu.</p>
+          <p>Tapi ada kalanya aku bertanya-tanya, bagaimana jika waktu itu aku sedikit lebih berani? Bagaimana jika aku tidak terlalu sibuk memikirkan apakah aku sudah cukup baik untuk seseorang, sampai lupa bahwa mungkin kita bisa bertumbuh bersama?</p>
+          <p>Aku tidak ingin menyalahkan waktu, keadaan, atau bahkan diriku sendiri. Aku juga tidak ingin membuatmu merasa harus menungguku. Kamu berhak menemukan kebahagiaanmu sendiri, bahkan jika kebahagiaan itu tidak lagi melibatkan aku.</p>
+          <p>Aku hanya ingin kamu tahu bahwa kehadiranmu pernah berarti. Bahwa ada bagian dari perjalanan hidupku yang menjadi lebih berwarna karena pernah mengenalmu. Dan seandainya sekarang kita hanya bisa menjadi dua orang yang saling mengetahui kabar dari kejauhan, aku harap kamu tetap baik-baik saja.</p>
+          <p>Terima kasih sudah pernah menjadi bagian dari ceritaku. Aku harap segala sesuatu yang pernah kita harapkan, meskipun tidak bersama, tetap menemukan jalannya masing-masing.</p>
+          <p class="signature">Z,</p>
+        </div>
+      </article>
+      <button class="back" data-back>Kembali</button>
+    </section>
+
+    <section class="view content-view" id="flowers" aria-label="Buket bunga dan pesan">
+      <div class="flower-layout">
+        <div class="bouquet-wrap" aria-label="Ilustrasi buket lily putih dan forget-me-not biru">
+          <svg class="bouquet" viewBox="0 0 380 420" role="img" aria-labelledby="bouquetTitle bouquetDesc">
+            <title id="bouquetTitle">Buket lily putih dan forget-me-not</title>
+            <desc id="bouquetDesc">Buket bunga putih dan biru lembut yang diikat pita emas.</desc>
+            <defs>
+              <linearGradient id="stem" x1="0" x2="1"><stop stop-color="#435a3d"/><stop offset="1" stop-color="#89936a"/></linearGradient>
+              <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffefa"/><stop offset=".65" stop-color="#f6f0e6"/><stop offset="1" stop-color="#d9cbb6"/></linearGradient>
+              <linearGradient id="wrap" x1="0" x2="1"><stop stop-color="#c9aa78"/><stop offset=".45" stop-color="#f5ead5"/><stop offset="1" stop-color="#b89562"/></linearGradient>
+              <g id="lily">
+                <path d="M0 8 C-12 -12 -11 -36 -2 -50 C5 -34 7 -14 2 7 C16 -11 34 -22 46 -18 C39 -1 23 10 4 13 C25 10 45 18 51 30 C32 36 15 27 2 16 C11 34 9 52 0 62 C-10 47 -11 30 -3 15 C-21 29 -40 33 -51 25 C-41 10 -23 5 -4 9 C-19 -2 -29 -19 -24 -31 C-8 -26 -1 -10 0 8Z" fill="url(#petal)" stroke="#d8cbb8" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M0 12 Q-2 -12 -2 -38 M2 13 Q20 -4 39 -15 M2 15 Q25 20 42 28 M-1 13 Q-20 23 -42 24 M-2 11 Q-16 -6 -21 -26" fill="none" stroke="#d6c291" stroke-width="1.2" opacity=".8"/>
+                <circle cx="1" cy="13" r="5" fill="#c49a52"/><path d="M2 13 Q15 4 23 1 M2 14 Q17 21 26 20 M2 12 Q-9 4 -14 -2" fill="none" stroke="#9a7135" stroke-width="1.2"/>
+              </g>
+              <g id="forgetCluster" fill="#8caad0" stroke="#dce8f4" stroke-width="1">
+                <g transform="translate(0 0)"><ellipse cy="-7" rx="4.5" ry="7"/><ellipse cx="7" rx="7" ry="4.5"/><ellipse cy="7" rx="4.5" ry="7"/><ellipse cx="-7" rx="7" ry="4.5"/><circle r="3.3" fill="#e9cb79" stroke="none"/></g>
+                <g transform="translate(16 -10) scale(.72)"><ellipse cy="-7" rx="4.5" ry="7"/><ellipse cx="7" rx="7" ry="4.5"/><ellipse cy="7" rx="4.5" ry="7"/><ellipse cx="-7" rx="7" ry="4.5"/><circle r="3.3" fill="#e9cb79" stroke="none"/></g>
+                <g transform="translate(8 12) scale(.82)"><ellipse cy="-7" rx="4.5" ry="7"/><ellipse cx="7" rx="7" ry="4.5"/><ellipse cy="7" rx="4.5" ry="7"/><ellipse cx="-7" rx="7" ry="4.5"/><circle r="3.3" fill="#e9cb79" stroke="none"/></g>
+              </g>
+            </defs>
+            <g fill="none" stroke="url(#stem)" stroke-width="4" stroke-linecap="round">
+              <path d="M184 348 Q164 260 104 123"/><path d="M190 350 Q186 234 185 80"/><path d="M194 350 Q223 242 276 131"/><path d="M184 350 Q145 267 76 197"/><path d="M197 350 Q246 267 313 199"/><path d="M188 350 Q205 254 224 164"/>
+            </g>
+            <g fill="#748363">
+              <path d="M153 277 Q119 251 111 220 Q146 224 167 260Z"/><path d="M216 276 Q253 246 267 214 Q230 224 207 260Z"/><path d="M160 318 Q126 296 108 270 Q143 270 174 300Z"/><path d="M220 319 Q258 292 282 262 Q242 269 208 300Z"/><path d="M176 242 Q151 219 148 193 Q174 207 184 229Z"/>
+            </g>
+            <use href="#lily" transform="translate(104 117) rotate(-14) scale(.72)"/>
+            <use href="#lily" transform="translate(185 76) rotate(5) scale(.88)"/>
+            <use href="#lily" transform="translate(277 126) rotate(17) scale(.75)"/>
+            <use href="#forgetCluster" transform="translate(75 194) rotate(-12)"/>
+            <use href="#forgetCluster" transform="translate(126 171) rotate(12) scale(.8)"/>
+            <use href="#forgetCluster" transform="translate(313 198) rotate(-8) scale(.92)"/>
+            <use href="#forgetCluster" transform="translate(275 184) rotate(11) scale(.72)"/>
+            <use href="#forgetCluster" transform="translate(100 226) rotate(9) scale(.67)"/>
+            <path d="M111 250 Q172 281 270 239 L239 384 Q190 403 143 382Z" fill="url(#wrap)" stroke="#b99765" stroke-width="1.6"/>
+            <path d="M111 250 Q163 281 270 239 L249 288 Q192 310 130 279Z" fill="#f6ead5" stroke="#c6a875" stroke-width="1.2"/>
+            <path d="M129 276 Q188 310 248 286 L238 383 Q190 399 148 382Z" fill="none" stroke="rgba(128,91,45,.35)" stroke-width="1"/>
+            <path d="M159 326 Q190 345 222 326 L216 350 Q190 362 165 350Z" fill="#7d1726" stroke="#c9a25e" stroke-width="1.5"/>
+            <path d="M190 344 C173 329 157 347 184 366 Q192 369 198 364 C222 343 205 330 190 344Z" fill="#7d1726" stroke="#c9a25e" stroke-width="1.7"/>
+            <path d="M183 349 Q162 363 156 380 Q177 377 190 359 M198 349 Q218 364 226 378 Q205 377 192 359" fill="none" stroke="#7d1726" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <article class="paper flower-note">
+          <p class="eyebrow">a little apology, with love</p>
+          <h2>For you</h2>
+          <p>“These little flowers carry a quiet thought of you: I’m glad our paths crossed, and you find your way into my thoughts more often than you know.”</p>
+          <p class="meaning">White lilies for sincerity and new beginnings.<br>Forget-me-nots for a love that stays.</p>
+        </article>
+      </div>
+      <button class="back" data-back>Kembali</button>
+    </section>
+
+    <section class="view content-view" id="music" aria-label="Pemutar lagu Stuck">
+      <div class="music-layout">
+        <div class="vinyl-scene"><div class="vinyl" id="vinyl"><div class="vinyl-label">L</div></div></div>
+        <article class="paper music-paper">
+          <p class="eyebrow">a song for you</p>
+          <h2>Stuck — LANY</h2>
+          <p class="artist">A song about someone who has accepted the distance, but hasn't quite learned how to let go of the memories. Not necessarily waiting for another chance, just quietly carrying the feelings that once had nowhere else to go.</p>
+          <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/track/0GfWxo8gFJKgQ96tBrq3qo?utm_source=generator&amp;theme=0&amp;si=7126e6a3f982439a" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify player: Stuck"></iframe>
+          <p class="music-hint">Tekan putar untuk mendengarkan lagu ini sambil membaca.</p>
+        </article>
+      </div>
+      <button class="back" data-back>Kembali</button>
+    </section>
+  </main>
+
+  <script>
+    // All navigation is handled locally so each section opens without a page reload.
+    const views = [...document.querySelectorAll('.view')];
+    const envelope = document.getElementById('openEnvelope');
+    let opening = false;
+
+    function showView(id) {
+      views.forEach(view => {
+        const active = view.id === id;
+        view.classList.toggle('active', active);
+        view.setAttribute('aria-hidden', String(!active));
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    envelope.addEventListener('click', () => {
+      if (opening) return;
+      opening = true;
+      envelope.classList.add('opening');
+      window.setTimeout(() => {
+        showView('menu');
+        opening = false;
+      }, 950);
+    });
+
+    document.querySelectorAll('[data-view]').forEach(link => {
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        showView(link.dataset.view);
+      });
+    });
+
+    document.querySelectorAll('[data-back]').forEach(button => {
+      button.addEventListener('click', () => showView('menu'));
+    });
+
+    // Keep the record still until the visitor starts the embedded player.
+    const player = document.querySelector('#music iframe');
+    const vinyl = document.getElementById('vinyl');
+    player.addEventListener('load', () => {
+      // The official embed controls playback; the record animation is a decorative accent.
+      vinyl.title = 'Piringan hitam dekoratif';
+    });
+  </script>
+</body>
+</html>
